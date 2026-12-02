@@ -6,7 +6,6 @@ async function getCurrentWarMembers(
 ) {
     const members = await SupercellRepository.getClanMembers(clanTag);
     const riverRace = await SupercellRepository.getCurrentRiverRace(clanTag);
-    // console.log('periodType recebido:', riverRace?.periodType);
     const isTrainingDay = riverRace?.periodType === 'training';
 
     const participants = riverRace?.clan?.participants || [];
@@ -27,15 +26,20 @@ async function getCurrentWarMembers(
             : Math.max(0, 4 - battlesDone);
 
         let status;
+        let battleStatus;
 
         if (isTrainingDay) {
             status = '🏋️‍♂️ dia de treino';
+            battleStatus = 'training';
         } else if (battlesDone >= 4) {
             status = '✅ fez todas as batalhas';
+            battleStatus = 'completed';
         } else if (battlesDone > 0) {
             status = `⚠️ faltam ${battlesMissing} batalhas`;
+            battleStatus = 'inProgress';
         } else {
             status = '⏳ faltam 4 batalhas';
+            battleStatus = 'pending';
         }
 
         return {
@@ -44,6 +48,7 @@ async function getCurrentWarMembers(
             battlesDone,
             battlesMissing,
             status,
+            battleStatus,
         };
     });
 
@@ -60,6 +65,15 @@ async function getCurrentWarMembers(
     };
 }
 
+async function getCurrentWarMembersByPlayer(playerTag) {
+    const player = await SupercellRepository.getPlayer(playerTag);
+    if (!player.clan?.tag) return null;
+
+    const data = await getCurrentWarMembers(null, player.clan.tag);
+    return { ...data, searchedPlayerTag: player.tag || playerTag };
+}
+
 module.exports = {
     getCurrentWarMembers,
+    getCurrentWarMembersByPlayer,
 };
