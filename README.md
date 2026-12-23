@@ -22,8 +22,10 @@ O frontend original, desenvolvido com HTML, CSS e JavaScript, continua disponív
 
 A concepção visual e a definição funcional da nova interface foram realizadas antes da implementação em código, registrando a direção adotada para a evolução do projeto.
 
-**Concepção e definição funcional:** André Luiz Barbosa  
-**Versão do protótipo:** 1  
+**Concepção e definição funcional:** André Luiz Barbosa
+
+**Versão do protótipo:** 1
+
 **Data:** 11/09/2026
 
 O layout prevê pesquisa pública por clã ou jogador, acompanhamento das batalhas, perfil individual, chat do clã, temas claro e escuro, suporte a vários idiomas e espaços publicitários isolados da área funcional.
@@ -130,6 +132,16 @@ http://127.0.0.1:3000
 
 O novo frontend possui dependências e processo de build próprios dentro de `frontend/`.
 
+Com o Express em execução na raiz, inicie a interface Royale em outro terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev -- --port 3001
+```
+
+Acesse `http://localhost:3001`. O Next.js encaminha `/war-members/*` ao Express local em `http://127.0.0.1:3000`. Se o Express usar outra porta, defina `EXPRESS_API_ORIGIN` no ambiente do Next em desenvolvimento. O token da Supercell continua no `.env` da raiz.
+
 ## Configuração
 
 Crie um arquivo `.env` na raiz do projeto. Ele contém configurações locais e não deve ser versionado.
@@ -172,30 +184,33 @@ Uma nova busca por clã envia `clanTag` ao backend e solicita dados atualizados 
 GET /war-members/current
 GET /war-members/current?clanTag=%23YVUURCPR
 GET /war-members/current?playerTag=%23PLAYER
+GET /war-members/current/player?playerTag=%23PLAYER
 ```
 
 - `clanTag` escolhe o clã consultado.
 - Quando `clanTag` é omitido, o backend mantém o comportamento configurado atualmente.
 - `%23` representa o caractere `#` codificado na URL.
-- `playerTag` permite consultar ou filtrar um jogador no endpoint.
+- Em `/war-members/current`, `playerTag` filtra os membros do clã informado ou configurado.
+- Em `/war-members/current/player`, `playerTag` resolve o clã atual do jogador na Supercell. A resposta inclui a lista completa desse clã e `searchedPlayerTag` para identificar o jogador consultado. Um jogador sem clã recebe `404` com o código `PLAYER_WITHOUT_CLAN`.
 
 Formato da resposta:
 
 ```json
 {
-  "clan": {
-    "name": "Nome do clã",
-    "tag": "#YVUURCPR"
-  },
-  "members": [
-    {
-      "tag": "#PLAYER",
-      "name": "Jogador",
-      "battlesDone": 4,
-      "battlesMissing": 0,
-      "status": "✅ fez todas as batalhas"
-    }
-  ]
+    "clan": {
+        "name": "Nome do clã",
+        "tag": "#YVUURCPR"
+    },
+    "members": [
+        {
+            "tag": "#PLAYER",
+            "name": "Jogador",
+            "battlesDone": 4,
+            "battlesMissing": 0,
+            "status": "✅ fez todas as batalhas",
+            "battleStatus": "completed"
+        }
+    ]
 }
 ```
 
@@ -278,6 +293,14 @@ Se este projeto ajuda seu clã a acompanhar a participação na guerra, você po
 
 A arquitetura de produção utiliza Oracle Cloud Infrastructure e Nginx. O novo frontend foi preparado para exportação estática em `frontend/out`, preservando o backend Express como serviço responsável pela API e pelas regras de negócio.
 
+Na publicação da interface Royale, sirva `frontend/out` no Nginx e encaminhe `/war-members/` ao Express na mesma origem. Configure esse encaminhamento antes do fallback para o HTML:
+
+```nginx
+location ^~ /war-members/ {
+    proxy_pass http://127.0.0.1:3000;
+}
+```
+
 Informações de acesso público só devem ser documentadas aqui depois de validadas como parte do fluxo de publicação.
 
 ## Estado atual e próximas etapas
@@ -304,7 +327,7 @@ Etapa atual:
 
 ```text
 Etapa 6 — Construir a interface em React
-└── 6.2 Aplicar o fundo geral da nova interface
+└── 6.2 Aplicar o fundo geral da nova interface - Concluído
 ```
 
 Os principais ativos visuais já estão disponíveis em `frontend/public/assets/`:
@@ -318,7 +341,15 @@ frontend/public/assets/royale-page-background-light.png
 frontend/public/assets/royale-page-background-light.webp
 ```
 
-A próxima etapa aplicará o fundo geral da interface usando os ativos já preparados e validados, mantendo responsividade, acessibilidade e separação entre estrutura e apresentação.
+A etapa 6.2 foi validada em 22/12/2026. O fundo geral da interface usa CSS Modules, variáveis CSS e imagens WebP, com suporte aos temas claro e escuro.
+
+**Validações realizadas:**
+
+- Teste visual dos temas claro e escuro.
+- Revisão e eliminação de CSS redundante.
+- ESLint executado sem erros.
+- Build de produção concluído com sucesso.
+- Verificação de tipos TypeScript concluída sem erros.
 
 ## Contribuição
 
